@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تقييم أداء المعلمين</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1A1A42">
+<style>
+:root{--n:#1A1A42;--n2:#303078;--g:#D0BC6C;--g2:#E0D39F;--bg:#F6F4EE;--c:#fff;--t:#14213a;--m:#6b7488;--ok:#2e7d5b;--bd:#e4dfd0}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Segoe UI',Tahoma,'Noto Naskh Arabic','Geeza Pro',sans-serif;background:var(--bg);color:var(--t);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(135deg,var(--n),var(--n2));color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--g);position:sticky;top:0;z-index:5}
+header b{flex:1;font-size:1.05rem;color:var(--g)}header small{color:#cdd5e6;display:block;font-weight:400;font-size:.75rem}
+main{max-width:980px;margin:0 auto;padding:18px}
+h2{color:var(--n);margin:6px 0 14px;font-size:1.25rem;border-right:5px solid var(--g);padding-right:10px}
+.card{background:var(--c);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(11,25,44,.06)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{cursor:pointer;transition:.2s;border-top:4px solid var(--g)}.tile:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(11,25,44,.15)}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 16px;background:var(--n);color:var(--g);font-weight:600;display:inline-block}
+button.g,.btn.g{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--n)}
+button.o{background:transparent;border:1.5px solid var(--g);color:var(--g)}
+input,select,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;width:100%;background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--g)}
+.bar{height:10px;background:#ebe7d8;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--g2));transition:width .5s}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--bd);flex-wrap:wrap}
+.row .nm{flex:1;min-width:150px}.row .pt{color:var(--m);font-size:.85rem}
+.chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--g);display:grid;place-items:center;color:#fff;font-weight:700}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.th{width:44px;height:44px;border-radius:8px;object-fit:cover;border:2px solid var(--g);cursor:zoom-in}
+.pill{background:var(--n);color:var(--g);border-radius:20px;padding:3px 12px;font-size:.8rem;font-weight:700}
+.big{font-size:2.4rem;font-weight:800;color:var(--n)}
+.sum{background:linear-gradient(135deg,var(--n),var(--n2));color:#fff;border:2px solid var(--g)}.sum .big{color:var(--g)}
+.login{max-width:380px;margin:9vh auto;text-align:center}.login img{width:96px;margin-bottom:8px}.lg{width:46px;height:46px;background:#fff;border-radius:10px;padding:3px;border:2px solid var(--g)}.lg img{width:100%;height:100%;object-fit:contain}
+.login input{margin:6px 0}.hint{color:var(--m);font-size:.78rem;margin-top:12px;line-height:1.7}
+table{width:100%;border-collapse:collapse}th,td{padding:9px;text-align:right;border-bottom:1px solid var(--bd);font-size:.9rem}th{background:var(--n);color:var(--g)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tools>*{flex:1;min-width:140px}
+.on-l{color:#9be3bd}.off-l{color:#ffb4b4}
+.card button.o{color:var(--n2)}#lb{position:fixed;inset:0;background:rgba(5,10,20,.9);display:none;place-items:center;z-index:20}#lb img{max-width:92%;max-height:92%;border:3px solid var(--g);border-radius:8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--n);color:var(--g);padding:10px 20px;border-radius:30px;border:1px solid var(--g);display:none;z-index:30}
+#rep{display:none;padding:20px}
+@media print{body>*:not(#rep){display:none!important}#rep{display:block}th{background:#0B192C!important;color:#D4AF37!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<div id="app"></div><div id="lb" onclick="this.style.display='none'"><img></div><div id="toast"></div><div id="rep"></div>
+<script>
+const A=[["نشاط صفي تفاعلي",5],["لعبة تربوية / استراتيجية تعلم",5],["كويز قصير / تقييم تكويني",4],["اختبار شهري / تقييم ختامي",5],["إعداد وتوثيق خطة التحضير",3],["متابعة الطلاب والتواصل مع أولياء الأمور",3]];
+const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const W=['الأول','الثاني','الثالث','الرابع'];
+const LOGO='<img src="logo.png" alt="RS">';
+/* ===== إعداد قاعدة البيانات (Supabase): الصق الرابط والمفتاح هنا، واتركهما فارغين للتجربة المحلية ===== */
+const SB_URL='https://gkksqqujwytbemgihdhf.supabase.co',SB_KEY='sb_publishable_stoqTtTaKPbkPP_lOI3Z8A_KsfrX89F';const REM=!!SB_URL;
+// Production mode: Supabase is required. The local demo fallback is intentionally disabled.
+const REQUIRE_SUPABASE=true;
+let DB,S={me:localStorage.getItem('ses'),v:'home',m:new Date().getMonth(),c:0,q:'',period:localStorage.getItem('school_period')||'الصباحية',pw:localStorage.getItem('spw')};
+const sb=(p,o={})=>fetch(SB_URL+p,{...o,headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}).then(async r=>{if(!r.ok)throw new Error(await r.text());let t=await r.text();return t?JSON.parse(t):null});
+const rpc=(n,a)=>sb('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(a)});
+const seed=()=>({users:[
+{u:'admin',p:'admin123',n:'مدير المدرسة',r:'a'},
+{u:'t1',p:'1234',n:'أ. أحمد خالد',r:'t',cl:[['الصف الخامس - أ','الرياضيات'],['الصف الخامس - ب','الرياضيات']]},
+{u:'t2',p:'1234',n:'أ. سارة محمود',r:'t',cl:[['الصف الرابع - أ','اللغة العربية'],['الصف السادس - ج','اللغة العربية']]},
+{u:'t3',p:'1234',n:'أ. يوسف علي',r:'t',cl:[['الصف الثالث - ب','العلوم']]}],ev:{},wk:{},qq:[]});
+const idb=()=>new Promise(r=>{let q=indexedDB.open('tp',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result)});
+const load=async()=>{let d=await idb();return new Promise(r=>{let q=d.transaction('s').objectStore('s').get('db');q.onsuccess=()=>r(q.result)})};
+const save=()=>idb().then(d=>d.transaction('s','readwrite').objectStore('s').put(DB,'db'));
+const K=(u,c,m,w)=>[u,c,m,w].join('|');
+const hashPw=async p=>{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const saveAuth=async(u,p)=>localStorage.setItem('tp_auth',JSON.stringify({u,h:await hashPw(p)}));
+const getAuth=()=>{try{return JSON.parse(localStorage.getItem('tp_auth')||'null')}catch{return null}};
+
+const T=u=>DB.users.find(x=>x.u==u);
+const ws=(u,c,m,w)=>A.reduce((s,a,i)=>s+(DB.ev[K(u,c,m,w)+'|'+i]?a[1]:0),0);
+const cs=(u,c,m)=>[0,1,2,3].reduce((s,w)=>s+ws(u,c,m,w),0);
+const ts=(u,m)=>{let t=T(u);return t.cl.reduce((s,_,c)=>s+cs(u,c,m),0)/(t.cl.length||1)};
+const gr=p=>p>=90?'ممتاز':p>=80?'جيد جداً':p>=70?'جيد':p>=60?'مقبول':'يحتاج إلى تحسين';
+const f=n=>Math.round(n*10)/10;
+const toast=t=>{let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const go=(v,o={})=>{Object.assign(S,{v},o);render();scrollTo(0,0)};
+async function login(){let U=uu.value.trim(),P=pp.value,u;
+if(!REM)return toast('أكمل إعداد Supabase أولاً');
+try{u=await rpc('app_login',{pu:U,pp:P})}catch(e){
+ const a=getAuth();
+ if(!navigator.onLine&&a&&a.u==U&&a.h==await hashPw(P)&&T(U)){S.me=U;S.token=null;S.v=T(U).r=='a'?'period':'home';render();toast('تم الدخول بدون إنترنت ✓');return}
+ return toast(navigator.onLine?'تعذّر الاتصال بالخادم':'لا يوجد حساب محفوظ على هذا الجهاز')};
+if(!u)return toast('اسم المستخدم أو كلمة المرور غير صحيحة');
+S.me=u.u;S.token=u.token;S.period=u.period||S.period;localStorage.setItem('ses',u.u);localStorage.setItem('stok',u.token);await saveAuth(u.u,P);Object.assign(DB,{ev:{},wk:{},qq:[],owner:u.u});DB.users=[u];await save();await sync();go(u.r=='a'?'period':'home')}
+async function out(){try{if(REM&&S.token)await rpc('app_logout',{pt:S.token})}catch(e){} localStorage.removeItem('ses');localStorage.removeItem('stok');S.me=S.token=null;render()}
+function up(inp,key){let fl=inp.files[0];if(!fl)return;let r=new FileReader();r.onload=()=>{let im=new Image();im.onload=()=>{let s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/jpeg',.7);DB.ev[key]=d;push({t:'e',k:key,i:d});render();toast(navigator.onLine?'تم رفع التوثيق واحتساب الدرجة ✓':'حُفظ محلياً وسيُزامن عند عودة الاتصال')};im.src=r.result};r.readAsDataURL(fl)}
+function rm(k){if(confirm('حذف صورة التوثيق؟ ستُسحب درجة البند.')){delete DB.ev[k];push({t:'e',k});render()}}
+function note(k,v){DB.wk[k]=Object.assign(DB.wk[k]||{},{note:v});push({t:'w',k});toast('تم حفظ الملاحظة')}
+function appr(k){let w=DB.wk[k]=DB.wk[k]||{};w.ok=!w.ok;push({t:'w',k});render()}
+function lb(s){let e=document.getElementById('lb');e.querySelector('img').src=s;e.style.display='grid'}
+function weeks(u,c,m,adm){let h='';for(let w=0;w<4;w++){let s=ws(u,c,m,w),k=K(u,c,m,w),wk=DB.wk[k]||{};
+h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>الأسبوع ${W[w]}</b><span>${wk.ok?'<span class="pill">✔ معتمد</span> ':''}<b>${s}%</b> من 25%</span></div>${bar(s/25*100)}`;
+A.forEach((a,i)=>{let key=k+'|'+i,img=DB.ev[key];h+=`<div class="row"><div class="chk ${img?'on':''}">${img?'✓':''}</div><div class="nm">${a[0]}<div class="pt">${a[1]}% · صورة التوثيق إلزامية</div></div>${img?`<img class="th" src="${img}" onclick="lb(this.src)">`:''}${adm?(img?'':'<span class="pt">لم يُرفع</span>'):`<label class="btn ${img?'':'g'}">${img?'تغيير':'📷 إرفاق'}<input type="file" accept="image/*" hidden onchange="up(this,'${key}')"></label>${img?`<button class="o" onclick="rm('${key}')">حذف</button>`:''}`}</div>`});
+if(adm)h+=`<textarea rows="2" style="margin-top:10px" placeholder="ملاحظة المدير على هذا الأسبوع..." onchange="note('${k}',this.value)">${wk.note||''}</textarea><button class="g" style="margin-top:8px" onclick="appr('${k}')">${wk.ok?'إلغاء الاعتماد':'اعتماد الأسبوع'}</button>`;
+else if(wk.note)h+=`<div style="margin-top:10px;background:#fbf5df;border-right:4px solid var(--g);padding:10px;border-radius:8px"><b>ملاحظة المدير:</b> ${wk.note}</div>`;
+h+='</div>'}
+let t=cs(u,c,m);return h+`<div class="card sum"><div>التقييم الشهري النهائي — ${M[m]}</div><div class="big">${f(t)}%</div>${bar(t)}<p style="margin-top:10px">التصنيف: <span class="pill" style="background:var(--g);color:var(--n)">${gr(t)}</span></p><p style="margin-top:8px;font-size:.85rem;color:#cdd5e6">البنود الموثقة: ${A.reduce((s,_,i)=>s+[0,1,2,3].filter(w=>DB.ev[K(u,c,m,w)+'|'+i]).length,0)} من 24</p></div>`}
+const mSel=()=>`<select onchange="S.m=+this.value;render()" style="max-width:220px">${M.map((x,i)=>`<option value="${i}" ${i==S.m?'selected':''}>${x}</option>`).join('')}</select>`;
+function render(){let a=document.getElementById('app');
+if(!S.me){a.innerHTML=`<div class="card login">${LOGO}<h2 style="border:0">تقييم أداء المعلمين</h2><input id="uu" placeholder="اسم المستخدم" autocomplete="username"><input id="pp" type="password" placeholder="كلمة المرور" onkeydown="event.key=='Enter'&&login()"><button class="g" style="width:100%;margin-top:8px" onclick="login()">تسجيل الدخول</button><p class="hint">للدخول الفعلي استخدم حساب المدرسة الذي أُنشئ في Supabase.</p></div>`;return}
+let me=T(S.me),adm=me.r=='a',on=navigator.onLine,back=['home','dash'].includes(S.v)?'':`<button class="o" onclick="go('${S.back||(adm?'dash':'home')}')">رجوع</button>`;
+let h=`<header><div class="lg">${LOGO}</div><b>تقييم أداء المعلمين<small>${me.n} · <span class="${on?'on-l':'off-l'}">${on?'متصل':'غير متصل'}</span>${DB.qq&&DB.qq.length?' · بانتظار المزامنة: '+DB.qq.length:''}</small></b>${back}${REM?'<button class="o" onclick="sync(1)">مزامنة</button>':''}<button class="o" onclick="out()">خروج</button></header><main>`;
+if(!adm){
+ if(S.v=='home')h+=`<h2>صفوفي ومساقاتي</h2><div class="grid">${me.cl.map((c,i)=>`<div class="card tile" onclick="go('mon',{c:${i},back:'home'})"><b>${c[0]}</b><div class="pt" style="margin-top:4px">${c[1]}</div></div>`).join('')}</div>`;
+ else if(S.v=='mon')h+=`<h2>${me.cl[S.c][0]} — اختر الشهر</h2><div class="grid">${M.map((x,i)=>{let p=cs(S.me,S.c,i);return`<div class="card tile" onclick="go('wk',{m:${i},back:'mon'})"><b>${x}</b><div class="pt">${f(p)}% · ${p?gr(p):'لم يبدأ'}</div>${bar(p)}</div>`}).join('')}</div>`;
+ else h+=`<h2>${me.cl[S.c][0]} — ${M[S.m]}</h2>`+weeks(S.me,S.c,S.m,0);
+}else{
+ if(S.v=='period')h+=`<h2>اختر الفترة الدراسية</h2><p class="hint" style="margin-bottom:14px">اختر الفترة التي تريد إدارة معلميها وتقييماتهم.</p><div class="grid"><div class="card tile" onclick="pickPeriod('الصباحية')"><h2 style="border:0">☀️ الفترة الصباحية</h2><p class="pt">إدارة معلمي الفترة الصباحية</p></div><div class="card tile" onclick="pickPeriod('المسائية')"><h2 style="border:0">🌙 الفترة المسائية</h2><p class="pt">إدارة معلمي الفترة المسائية</p></div></div>`;
+ else if(S.v=='dash'){let L=DB.users.filter(x=>x.r=='t'&&(x.period||'الصباحية')===S.period&&(x.n+x.cl.map(c=>c[1]).join()).includes(S.q)).map(x=>({x,p:ts(x.u,S.m)}));
+ let avg=L.length?L.reduce((s,y)=>s+y.p,0)/L.length:0;
+ h+=`<h2>لوحة المدير — الفترة ${S.period}</h2><div class="tools"><button class="o" onclick="go('period')">تغيير الفترة</button><input id="sq" placeholder="🔍 ابحث باسم المعلم أو المادة" value="${S.q}" oninput="S.q=this.value;render();sq.focus();sq.setSelectionRange(99,99)">${mSel()}<button class="g" onclick="csv()">تصدير Excel</button><button onclick="pdf()">تصدير PDF</button><button class="g" onclick="go('mgr',{back:'dash'})">إدارة المعلمين</button></div>
+ <div class="card sum"><div>متوسط المدرسة — ${M[S.m]}</div><div class="big">${f(avg)}%</div>${bar(avg)}</div>
+ ${L.map(({x,p})=>`<div class="card tile" onclick="go('tch',{t:'${x.u}',c:0,back:'dash'})"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${x.n}</b><span class="pill">${p?gr(p):'لم يبدأ'}</span></div><div class="pt">${[...new Set(x.cl.map(c=>c[1]))].join('، ')} · ${x.cl.length} صفوف</div><div style="display:flex;align-items:center;gap:10px"><div class="bar" style="flex:1">${bar(p).replace(/<\/?div[^>]*>/g,'')?'<i style="width:'+p+'%"></i>':''}</div><b>${f(p)}%</b></div></div>`).join('')||'<p class="hint">لا نتائج مطابقة.</p>'}`}
+ else if(S.v=='mgr')h+=mgr();else if(S.v=='frm')h+=frm();else{let t=T(S.t);h+=`<h2>${t.n}</h2><div class="tools">${mSel()}<select onchange="S.c=+this.value;render()">${t.cl.map((c,i)=>`<option value="${i}" ${i==S.c?'selected':''}>${c[0]} — ${c[1]}</option>`).join('')}</select><button onclick="pdf('${t.u}')">طباعة / PDF</button><button class="g" onclick="csv('${t.u}')">Excel</button></div>`+weeks(t.u,S.c,S.m,1)}}
+a.innerHTML=h+'</main>'}
+
+const push=o=>{DB.qq.push(o);save();sync()};
+async function flush(){if(S.busy||!REM||!S.token)return;S.busy=1;try{while(DB.qq.length){let o=DB.qq[0];if(o.t=='e'){if(o.i)await rpc('app_save_evidence',{pt:S.token,pk:o.k,pimg:o.i});else await rpc('app_delete_evidence',{pt:S.token,pk:o.k})}else{let w=DB.wk[o.k]||{};await rpc('app_save_week',{pt:S.token,pk:o.k,pnote:w.note||'',pok:!!w.ok})}DB.qq.shift();await save()}}finally{S.busy=0}}
+async function pull(){if(!REM||!S.token)return;let d=await rpc('app_get_data',{pt:S.token});if(!d)throw new Error('unauthorized');DB.users=d.users||[];DB.ev={};(d.evidence||[]).forEach(r=>DB.ev[r.key]=r.img);DB.wk={};(d.weeks||[]).forEach(r=>DB.wk[r.key]={note:r.note,ok:r.ok});DB.qq.forEach(o=>{if(o.t=='e'){if(o.i)DB.ev[o.k]=o.i;else delete DB.ev[o.k]}else DB.wk[o.k]=DB.wk[o.k]||{}});await save()}
+async function sync(v){if(!REM||!navigator.onLine||!S.token)return;try{await flush();await pull();render();if(v)toast('تمت المزامنة ✓')}catch(e){if(v)toast('تعذّرت المزامنة')}}
+function pickPeriod(p){S.period=p;localStorage.setItem('school_period',p);go('dash')}
+const mgr=()=>`<h2>إدارة المعلمين — الفترة ${S.period}</h2><div class="tools"><button class="g" onclick="ed('')">+ إضافة معلم</button></div>`+(DB.users.filter(x=>x.r=='t'&&(x.period||'الصباحية')===S.period).map(x=>`<div class="card"><b>${x.n}</b> <span class="pt">(${x.u})</span><div class="pt">${x.cl.map(c=>c[0]+' — '+c[1]).join('، ')||'بلا صفوف'}</div><div style="margin-top:8px;display:flex;gap:8px"><button onclick="ed('${x.u}')">تعديل</button><button class="o" onclick="del('${x.u}')">حذف</button></div></div>`).join('')||'<p class="hint">لا يوجد معلمون بعد. أضف أول معلم.</p>');
+const ed=u=>{S.eo=u;S.e=u?T(u):{};go('frm',{back:'mgr'})};
+const frm=()=>{let e=S.e,o=S.eo;return`<div class="card"><h2>${o?'تعديل معلم':'إضافة معلم'}</h2><input id="fn" placeholder="اسم المعلم" value="${e.n||''}"><input id="fu" style="margin-top:8px" placeholder="اسم المستخدم (بالإنجليزية)" value="${e.u||''}" ${o?'readonly':''}><input id="fp" style="margin-top:8px" type="password" placeholder="${o?'كلمة مرور جديدة (اتركها فارغة للإبقاء)':'كلمة المرور'}"><label style="display:block;margin-top:10px">الفترة الدراسية</label><select id="fperiod" style="margin-top:6px"><option ${((e.period||S.period)==='الصباحية')?'selected':''}>الصباحية</option><option ${((e.period||S.period)==='المسائية')?'selected':''}>المسائية</option></select><textarea id="fc" rows="5" style="margin-top:8px" placeholder="كل سطر: الصف | المادة">${(e.cl||[]).map(c=>c.join(' | ')).join('\n')}</textarea><p class="hint">أضف الصفوف الجديدة في نهاية القائمة. لا تغيّر ترتيب الأسطر ولا تحذف صفاً لديه توثيق، لأن البيانات مرتبطة بترتيب الصف.</p><button class="g" onclick="sv()">حفظ</button></div>`};
+async function sv(){let n=fn.value.trim(),u=fu.value.trim(),p=fp.value,cl=fc.value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(a=>[a[0],a[1]||'']);
+if(!n||!u||(!S.eo&&!p))return toast('أكمل الاسم واسم المستخدم وكلمة المرور');
+if(!S.eo&&DB.users.some(x=>x.u==u))return toast('اسم المستخدم مستخدم مسبقاً');
+try{if(REM){await rpc('app_save_user',{pt:S.token,tu:u,tn:n,tp:p||null,tcl:cl,tperiod:fperiod.value});await pull()}
+else{let x=T(u);if(x)Object.assign(x,{n,cl,period:fperiod.value},p?{p}:{});else DB.users.push({u,n,p,r:'t',cl,period:fperiod.value})}
+await save();toast('تم الحفظ ✓');go('mgr',{back:'dash'})}catch(e){toast('تعذّر الحفظ، تحقق من الاتصال')}}
+async function del(u){if(!confirm('حذف المعلم وكل توثيقاته نهائياً؟'))return;try{await rpc('app_del_user',{pt:S.token,tu:u});DB.users=DB.users.filter(x=>x.u!=u);Object.keys(DB.ev).concat(Object.keys(DB.wk)).forEach(k=>{if(k.startsWith(u+'|')){delete DB.ev[k];delete DB.wk[k]}});await save();render()}catch(e){toast('تعذّر الحذف')}}
+function rows(u){return DB.users.filter(x=>x.r=='t'&&(!u||x.u==u)).flatMap(x=>x.cl.map((c,i)=>{let t=cs(x.u,i,S.m);return[x.n,c[1],c[0],...[0,1,2,3].map(w=>ws(x.u,i,S.m,w)),f(t),gr(t)]}))}
+const HD=['المعلم','المادة','الصف','أ1','أ2','أ3','أ4','المجموع %','التصنيف'];
+function csv(u){let s='\ufeff'+[HD,...rows(u)].map(r=>r.map(c=>`"${c}"`).join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download=`تقرير-${M[S.m]}.csv`;a.click()}
+function pdf(u){document.getElementById('rep').innerHTML=`<h2>تقرير تقييم المعلمين — ${M[S.m]}</h2><table><tr>${HD.map(x=>`<th>${x}</th>`).join('')}</tr>${rows(u).map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;print()}
+addEventListener('online',()=>{render();sync()});addEventListener('offline',render);
+(async()=>{DB=await load();if(!DB)DB={users:[],ev:{},wk:{},qq:[]};DB.qq=DB.qq||[];S.token=localStorage.getItem('stok');if(!S.token)S.me=null;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(S.me){try{if(navigator.onLine&&S.token){await pull()}S.v=T(S.me)?.r=='a'?'period':'home';render()}catch(e){if(!navigator.onLine&&T(S.me)){S.token=null;render();toast('وضع عدم الاتصال: البيانات المحلية متاحة ✓')}else{localStorage.removeItem('ses');localStorage.removeItem('stok');S.me=S.token=null;render();toast('انتهت جلسة الدخول، سجّل الدخول من جديد')}}}else render()})();
+</script></body></html>
