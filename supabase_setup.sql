@@ -59,6 +59,8 @@ begin
   return x;
 end $$;
 
+revoke execute on function _session(uuid) from public, anon, authenticated;
+
 create or replace function app_get_data(pt uuid) returns json
 language plpgsql security definer set search_path=public,extensions as $$
 declare me app_users; ev json; wk json; us json;
@@ -71,7 +73,7 @@ begin
   else
     us := json_build_array(json_build_object('u',me.u,'n',me.n,'r',me.r,'cl',me.cl,'period',me.period));
     select coalesce(json_agg(json_build_object('key',key,'uid',uid,'img',img)),'[]'::json) into ev from evidence where uid=me.u;
-    select coalesce(json_agg(json_build_object('key',key,'note',note,'ok',ok)),'[]'::json) into wk from weeks where key like me.u||'|%';
+    select coalesce(json_agg(json_build_object('key',key,'note',note,'ok',ok)),'[]'::json) into wk from weeks where split_part(key,'|',1)=me.u;
   end if;
   return json_build_object('users',us,'evidence',ev,'weeks',wk);
 end $$;
@@ -102,8 +104,8 @@ language plpgsql security definer set search_path=public,extensions as $$
 declare me app_users; owner text;
 begin
   me := _session(pt); if me.u is null then raise exception 'unauthorized'; end if;
+  if me.r<>'a' then raise exception 'denied'; end if;
   owner := split_part(pk,'|',1);
-  if me.r<>'a' and owner<>me.u then raise exception 'denied'; end if;
   insert into weeks(key,note,ok,updated_at) values(pk,coalesce(pnote,''),pok,now())
   on conflict(key) do update set note=excluded.note,ok=excluded.ok,updated_at=now();
 end $$;
@@ -114,7 +116,9 @@ language plpgsql security definer set search_path=public,extensions as $$
 declare me app_users;
 begin
   me := _session(pt); if me.u is null or me.r<>'a' then raise exception 'denied'; end if;
-  insert into app_users(u,n,r,p,cl,period) values(tu,tn,'t',crypt(coalesce(tp,''),gen_salt('bf')),tcl,coalesce(tperiod,'الصباحية'))
+  if coalesce(btrim(tu),'')='' or coalesce(btrim(tn),'')='' then raise exception 'name and username are required'; end if;
+  if position('|' in tu)>0 then raise exception 'username cannot contain |'; end if;
+  insert into app_users(u,n,r,p,cl,period) values(tu,tn,'t',crypt(coalesce(tp,''),gen_salt('bf')),coalesce(tcl,'[]'::jsonb),coalesce(tperiod,'الصباحية'))
   on conflict(u) do update set n=excluded.n,cl=excluded.cl,period=excluded.period,p=case when tp is null or tp='' then app_users.p else crypt(tp,gen_salt('bf')) end where app_users.r='t';
 end $$;
 
@@ -123,14 +127,15 @@ language plpgsql security definer set search_path=public,extensions as $$
 declare me app_users;
 begin
   me := _session(pt); if me.u is null or me.r<>'a' then raise exception 'denied'; end if;
-  delete from evidence where uid=tu; delete from weeks where key like tu||'|%'; delete from app_users where u=tu and r='t';
+  if not exists(select 1 from app_users where u=tu and r='t') then return; end if;
+  delete from evidence where uid=tu; delete from weeks where split_part(key,'|',1)=tu; delete from app_users where u=tu and r='t';
 end $$;
 
 create or replace function app_logout(pt uuid) returns void
 language sql security definer set search_path=public,extensions as $$ delete from app_sessions where token=pt $$;
 
 -- Initial administrator. Change this password after the first login.
-insert into app_users(u,n,r,p,cl) values('admin','مدير المدرسة','a',crypt('ChangeMe123',gen_salt('bf')),'[]') on conflict(u) do nothing;
+insert into app_users(u,n,r,p,cl) values('admin','مدير المدرسة','a',extensions.crypt('ChangeMe123',extensions.gen_salt('bf')),'[]') on conflict(u) do nothing;
 
 -- Optional cleanup if the old insecure policies/functions existed.
 drop function if exists _auth(text,text);

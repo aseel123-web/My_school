@@ -41,17 +41,21 @@ table{width:100%;border-collapse:collapse}th,td{padding:9px;text-align:right;bor
 </style></head><body>
 <div id="app"></div><div id="lb" onclick="this.style.display='none'"><img></div><div id="toast"></div><div id="rep"></div>
 <script>
-const A=[["نشاط صفي تفاعلي",5],["لعبة تربوية / استراتيجية تعلم",5],["كويز قصير / تقييم تكويني",4],["اختبار شهري / تقييم ختامي",5],["إعداد وتوثيق خطة التحضير",3],["متابعة الطلاب والتواصل مع أولياء الأمور",3]];
+const A=[["نشاط صفي تفاعلي",5,0],["لعبة تربوية / استراتيجية تعلم",5,1],["كويز قصير / تقييم تكويني",15,2],["إعداد وتوثيق خطة التحضير",5,4],["متابعة الطلاب والتواصل مع أولياء الأمور",5,5]];
+const evKey=(u,c,m,w,i)=>K(u,c,m,w)+'|'+i;
+const images=v=>Array.isArray(v)?v:(typeof v==='string'&&v.startsWith('[\"')?(()=>{try{let a=JSON.parse(v);return Array.isArray(a)?a:[v]}catch{return[v]}})():v?[v]:[]);
+const evidence=(u,c,m,w,i)=>images(DB.ev[evKey(u,c,m,w,i)]);
+const hasEvidence=k=>images(DB.ev[k]).length>0;
 const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const W=['الأول','الثاني','الثالث','الرابع'];
-const GRADES=[,...Array.from({length:9},(_,i)=>'الصف '+['البستان','التمهيدي','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع'][i])];
-const SECTIONS=['1','2','3','بدون شعبة'];
-const SUBJECTS=['اللغة العربية','اللغة الإنجليزية','الرياضيات','العلوم','الاجتماعيات','التربية الإسلامية','أخرى'];
+const GRADES=['الروضة','التمهيدي',...Array.from({length:12},(_,i)=>'الصف '+['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'][i])];
+const SECTIONS=['أ','ب','ج','د','هـ','و','بدون شعبة'];
+const SUBJECTS=['اللغة العربية','اللغة الإنجليزية','الرياضيات','العلوم','الاجتماعيات','التربية الإسلامية','التربية الوطنية','التكنولوجيا','الحاسوب','التربية الفنية','التربية الرياضية','اللغة الفرنسية','أخرى'];
 const esc=x=>String(x??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
 const options=(arr,val)=>arr.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(x)}</option>`).join('');
 const LOGO='<img src="logo.png" alt="RS">';
 /* ===== إعداد قاعدة البيانات (Supabase): الصق الرابط والمفتاح هنا، واتركهما فارغين للتجربة المحلية ===== */
-const SB_URL='https://gkksqqujwytbemgihdhf.supabase.co',SB_KEY='sb_publishable_stoqTtTaKPbkPP_lOI3Z8A_KsfrX89F';const SB_BASE=SB_URL.trim().replace(/\/+$/,'');const REM=!!SB_BASE;
+const SB_URL='https://ofvxnakygibvsifppeai.supabase.co',SB_KEY='sb_publishable_2pgnB0bdj9ggb-d41TC8tg_PrHwo_ud';const SB_BASE=SB_URL.trim().replace(/\/+$/,'');const REM=!!SB_BASE;
 // Production mode: Supabase is required. The local demo fallback is intentionally disabled.
 const REQUIRE_SUPABASE=true;
 let DB,S={me:localStorage.getItem('ses'),v:'home',m:new Date().getMonth(),c:0,q:'',period:localStorage.getItem('school_period')||'الصباحية',pw:localStorage.getItem('spw')};
@@ -72,7 +76,8 @@ const saveAuth=async(u,p)=>{try{localStorage.setItem('tp_auth',JSON.stringify({u
 const getAuth=()=>{try{return JSON.parse(localStorage.getItem('tp_auth')||'null')}catch{return null}};
 
 const T=u=>DB.users.find(x=>x.u==u);
-const ws=(u,c,m,w)=>A.reduce((s,a,i)=>s+(DB.ev[K(u,c,m,w)+'|'+i]?a[1]:0),0);
+const scheduled=(i,w)=>i===2?(w===1||w===3):i===5?(w===0||w===2):true;
+const ws=(u,c,m,w)=>A.reduce((s,a)=>s+(scheduled(a[2],w)&&hasEvidence(evKey(u,c,m,w,a[2]))?a[1]:0),0);
 const cs=(u,c,m)=>[0,1,2,3].reduce((s,w)=>s+ws(u,c,m,w),0);
 const ts=(u,m)=>{let t=T(u);return t.cl.reduce((s,_,c)=>s+cs(u,c,m),0)/(t.cl.length||1)};
 const gr=p=>p>=90?'ممتاز':p>=80?'جيد جداً':p>=70?'جيد':p>=60?'مقبول':'يحتاج إلى تحسين';
@@ -92,18 +97,18 @@ try{u=await rpc('app_login',{pu:U,pp:P})}catch(e){
 if(!u)return toast('اسم المستخدم أو كلمة المرور غير صحيحة');
 S.me=u.u;S.token=u.token;S.v=u.r=='a'?'period':'home';localStorage.setItem('ses',u.u);localStorage.setItem('stok',u.token);await saveAuth(u.u,P);if(DB.owner!==u.u)Object.assign(DB,{ev:{},wk:{},qq:[]});DB.owner=u.u;DB.users=[u];await save();await sync();go(S.v)}
 async function out(){try{if(REM&&S.token)await rpc('app_logout',{pt:S.token})}catch(e){} localStorage.removeItem('ses');localStorage.removeItem('stok');S.me=S.token=null;render()}
-function up(inp,key){let fl=inp.files[0];if(!fl)return;let r=new FileReader();r.onerror=()=>toast('تعذّرت قراءة الملف');r.onload=()=>{let im=new Image();im.onerror=()=>toast('الملف ليس صورة صالحة');im.onload=()=>{let s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/jpeg',.7);DB.ev[key]=d;push({t:'e',k:key,i:d});render();toast(navigator.onLine?'تم رفع التوثيق واحتساب الدرجة ✓':'حُفظ محلياً وسيُزامن عند عودة الاتصال')};im.src=r.result};r.readAsDataURL(fl)}
-function rm(k){if(confirm('حذف صورة التوثيق؟ ستُسحب درجة البند.')){delete DB.ev[k];push({t:'e',k});render()}}
+function up(inp,key){let fl=inp.files[0];if(!fl)return;let existing=images(DB.ev[key]);if(existing.length>=3){toast('الحد الأقصى 3 صور لكل نشاط');inp.value='';return}let r=new FileReader();r.onerror=()=>toast('تعذّرت قراءة الملف');r.onload=()=>{let im=new Image();im.onerror=()=>toast('الملف ليس صورة صالحة');im.onload=()=>{let s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/jpeg',.7);existing.push(d);DB.ev[key]=existing;push({t:'e',k:key,i:JSON.stringify(existing)});render();toast(navigator.onLine?'تم ضغط الصورة وحفظ التوثيق ✓':'حُفظت الصورة محلياً وستُزامن عند عودة الاتصال')};im.src=r.result};r.readAsDataURL(fl)}
+function rm(k,n){if(confirm('حذف صورة التوثيق؟')){let a=images(DB.ev[k]);a.splice(n,1);if(a.length){DB.ev[k]=a;push({t:'e',k,i:JSON.stringify(a)})}else{delete DB.ev[k];push({t:'e',k})}render()}}
 function note(k,v){let w=DB.wk[k]=Object.assign(DB.wk[k]||{},{note:v});push({t:'w',k,note:w.note||'',ok:!!w.ok});toast('تم حفظ الملاحظة')}
 function appr(k){let w=DB.wk[k]=DB.wk[k]||{};w.ok=!w.ok;push({t:'w',k,note:w.note||'',ok:!!w.ok});render()}
 function lb(s){let e=document.getElementById('lb');e.querySelector('img').src=s;e.style.display='grid'}
 function weeks(u,c,m,adm){let h='';for(let w=0;w<4;w++){let s=ws(u,c,m,w),k=K(u,c,m,w),ek=esc(k),wk=DB.wk[k]||{};
-h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>الأسبوع ${W[w]}</b><span>${wk.ok?'<span class="pill">✔ معتمد</span> ':''}<b>${s}%</b> من 25%</span></div>${bar(s/25*100)}`;
-A.forEach((a,i)=>{let key=k+'|'+i,ekey=esc(key),img=DB.ev[key];h+=`<div class="row"><div class="chk ${img?'on':''}">${img?'✓':''}</div><div class="nm">${a[0]}<div class="pt">${a[1]}% · صورة التوثيق إلزامية</div></div>${img?`<img class="th" src="${esc(img)}" onclick="lb(this.src)">`:''}${adm?(img?'':'<span class="pt">لم يُرفع</span>'):`<label class="btn ${img?'':'g'}">${img?'تغيير':'📷 إرفاق'}<input type="file" accept="image/*" hidden data-k="${ekey}" onchange="up(this,this.dataset.k)"></label>${img?`<button class="o" data-k="${ekey}" onclick="rm(this.dataset.k)">حذف</button>`:''}`}</div>`});
+let maxWeek=w===1||w===3?30:20;h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>الأسبوع ${W[w]}</b><span>${wk.ok?'<span class="pill">✔ معتمد</span> ':''}<b>${s}%</b> من ${maxWeek}%</span></div>${bar(s/maxWeek*100)}`;
+A.forEach(a=>{if(!scheduled(a[2],w))return;let key=evKey(u,c,m,w,a[2]),ekey=esc(key),imgs=evidence(u,c,m,w,a[2]);h+=`<div class="row"><div class="chk ${imgs.length?'on':''}">${imgs.length?'✓':''}</div><div class="nm">${a[0]}<div class="pt">${a[1]}% · حتى 3 صور (تُضغط تلقائيًا)</div></div>${imgs.map((img,n)=>`<span style="display:inline-flex;align-items:center;gap:3px"><img class="th" src="${esc(img)}" onclick="lb(this.src)">${adm?'':`<button class="o" style="padding:4px 8px" data-k="${ekey}" data-n="${n}" onclick="rm(this.dataset.k,+this.dataset.n)">×</button>`}</span>`).join('')}${adm?(imgs.length?'':'<span class="pt">لم يُرفع</span>'):imgs.length<3?`<label class="btn g">📷 ${imgs.length?'إضافة صورة':'إرفاق صورة'}<input type="file" accept="image/*" hidden data-k="${ekey}" onchange="up(this,this.dataset.k)"></label>`:'<span class="pt">اكتملت 3 صور</span>'}</div>`});
 if(adm)h+=`<textarea rows="2" style="margin-top:10px" placeholder="ملاحظة المدير على هذا الأسبوع..." data-k="${ek}" onchange="note(this.dataset.k,this.value)">${esc(wk.note||'')}</textarea><button class="g" style="margin-top:8px" data-k="${ek}" onclick="appr(this.dataset.k)">${wk.ok?'إلغاء الاعتماد':'اعتماد الأسبوع'}</button>`;
 else if(wk.note)h+=`<div style="margin-top:10px;background:#fbf5df;border-right:4px solid var(--g);padding:10px;border-radius:8px"><b>ملاحظة المدير:</b> ${esc(wk.note)}</div>`;
 h+='</div>'}
-let t=cs(u,c,m);return h+`<div class="card sum"><div>التقييم الشهري النهائي — ${M[m]}</div><div class="big">${f(t)}%</div>${bar(t)}<p style="margin-top:10px">التصنيف: <span class="pill" style="background:var(--g);color:var(--n)">${gr(t)}</span></p><p style="margin-top:8px;font-size:.85rem;color:#cdd5e6">البنود الموثقة: ${A.reduce((s,_,i)=>s+[0,1,2,3].filter(w=>DB.ev[K(u,c,m,w)+'|'+i]).length,0)} من 24</p></div>`}
+let t=cs(u,c,m);return h+`<div class="card sum"><div>التقييم الشهري النهائي — ${M[m]}</div><div class="big">${f(t)}%</div><p style="font-size:.85rem;color:#cdd5e6">مجموع الأوزان الشهرية: 100%</p>${bar(t)}<p style="margin-top:10px">التصنيف: <span class="pill" style="background:var(--g);color:var(--n)">${gr(t)}</span></p><p style="margin-top:8px;font-size:.85rem;color:#cdd5e6">البنود الموثقة: ${A.reduce((s,a)=>s+[0,1,2,3].filter(w=>scheduled(a[2],w)&&hasEvidence(evKey(u,c,m,w,a[2]))).length,0)} من 16</p></div>`}
 const mSel=()=>`<select onchange="S.m=+this.value;render()" style="max-width:220px">${M.map((x,i)=>`<option value="${i}" ${i==S.m?'selected':''}>${x}</option>`).join('')}</select>`;
 function render(){let a=document.getElementById('app');if(!S.me&&document.getElementById('uu'))return;
 if(S.v=='frm'&&S.me&&document.getElementById('fn')&&!S.nosnap)snap();S.nosnap=0;
@@ -131,7 +136,7 @@ a.innerHTML=h+'</main>'}
 
 const push=o=>{DB.qq.push(o);save();sync()};
 async function flush(){if(!REM||!S.token)return;if(S.busy)return 'busy';S.busy=1;try{while(DB.qq.length){let o=DB.qq[0];if(o.t=='e'){if(o.i)await rpc('app_save_evidence',{pt:S.token,pk:o.k,pimg:o.i});else await rpc('app_delete_evidence',{pt:S.token,pk:o.k})}else await rpc('app_save_week',{pt:S.token,pk:o.k,pnote:o.note||'',pok:!!o.ok});DB.qq.shift();await save()}}finally{S.busy=0}}
-async function pull(){if(!REM||!S.token)return;let d=await rpc('app_get_data',{pt:S.token});if(!d)throw new Error('unauthorized');DB.users=d.users||[];DB.ev={};(d.evidence||[]).forEach(r=>DB.ev[r.key]=r.img);DB.wk={};(d.weeks||[]).forEach(r=>DB.wk[r.key]={note:r.note,ok:r.ok});DB.qq.forEach(o=>{if(o.t=='e'){if(o.i)DB.ev[o.k]=o.i;else delete DB.ev[o.k]}else DB.wk[o.k]={note:o.note||'',ok:!!o.ok}});await save()}
+async function pull(){if(!REM||!S.token)return;let d=await rpc('app_get_data',{pt:S.token});if(!d)throw new Error('unauthorized');DB.users=d.users||[];DB.ev={};(d.evidence||[]).forEach(r=>DB.ev[r.key]=images(r.img));DB.wk={};(d.weeks||[]).forEach(r=>DB.wk[r.key]={note:r.note,ok:r.ok});DB.qq.forEach(o=>{if(o.t=='e'){if(o.i)DB.ev[o.k]=images(o.i);else delete DB.ev[o.k]}else DB.wk[o.k]={note:o.note||'',ok:!!o.ok}});await save()}
 async function sync(v){if(!REM||!navigator.onLine||!S.token)return;try{if(await flush()=='busy')return;await pull();render();if(v)toast('تمت المزامنة ✓')}catch(e){console.error(e);if(v)toast('تعذّرت المزامنة')}}
 function pickPeriod(p){S.period=p;localStorage.setItem('school_period',p);go('dash')}
 const mgr=()=>{let all=DB.users.filter(x=>x.r=='t'&&(x.period||'الصباحية')===S.period);let list=all.filter(x=>(x.n+' '+x.u+' '+x.cl.map(c=>c[0]+' '+c[1]).join(' ')).toLowerCase().includes((S.mq||'').toLowerCase())&&(!S.mgrade||x.cl.some(c=>gradeOf(c[0])===S.mgrade))&&(!S.msubject||x.cl.some(c=>c[1]===S.msubject)));return `<h2>إدارة المعلمين — الفترة ${S.period}</h2><div class="tools"><button class="g" onclick="ed('')">+ إضافة معلم</button><input id="mq" placeholder="بحث بالاسم أو الصف أو المادة" value="${esc(S.mq||'')}" oninput="S.mq=this.value;render()"><select onchange="S.mgrade=this.value;render()"><option value="">كل الصفوف</option>${options(GRADES,S.mgrade||'')}</select><select onchange="S.msubject=this.value;render()"><option value="">كل المواد</option>${options(SUBJECTS,S.msubject||'')}</select><button class="o" onclick="S.mq='';S.mgrade='';S.msubject='';render()">مسح الفلاتر</button></div><p class="hint">عدد المعلمين: ${list.length} من ${all.length}</p>`+(list.map(x=>`<div class="card"><b>${esc(x.n)}</b> <span class="pt">(${esc(x.u)})</span><div class="pt" style="margin-top:6px">${x.cl.map(c=>esc(c[0])+' — '+esc(c[1])).join('، ')||'بلا تكليفات'}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button data-u="${esc(x.u)}" onclick="ed(this.dataset.u)">تعديل</button><button class="o" data-u="${esc(x.u)}" onclick="del(this.dataset.u)">حذف</button></div></div>`).join('')||'<p class="hint">لا توجد نتائج مطابقة.</p>')};
